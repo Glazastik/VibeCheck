@@ -1,0 +1,13 @@
+[tools]
+python = "3.12"
+
+[env]
+_.python.venv = { path = ".venv", create = true }
+
+[tasks.dev]
+description = "Start the FastAPI development server"
+run = "uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload"
+
+[tasks.setup]
+description = "Install dependencies and setup project"
+run = "uv sync && ollama pull qwen3:8b"

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Twitch Chat Helper</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎮 Twitch Chat Helper</h1>
+            <p class="subtitle">Understand your viewers better with AI-powered chat analysis</p>
+        </header>
+
+        <main>
+            <div class="input-section">
+                <div class="input-group">
+                    <label for="channel">Channel Name</label>
+                    <input 
+                        type="text" 
+                        id="channel" 
+                        placeholder="e.g., xqc, shroud, pokimane"
+                        required
+                    >
+                </div>
+                
+                <div class="input-group">
+                    <label for="username">Username to Analyze</label>
+                    <input 
+                        type="text" 
+                        id="username" 
+                        placeholder="Enter Twitch username"
+                        required
+                    >
+                </div>
+                
+                <button id="analyzeBtn" class="analyze-btn">
+                    <span class="btn-text">Analyze Chat History</span>
+                    <span class="loader" style="display: none;"></span>
+                </button>
+            </div>
+
+            <div id="recentUsersSection" class="recent-users-section" style="display: none;">
+                <h3>✨ Discover Chatters</h3>
+                
+                <div class="sub-section">
+                    <h4>New Faces / Recent</h4>
+                    <p class="section-hint">Active recently, but not top month chatters</p>
+                    <div id="recentUsersList" class="recent-users-list"></div>
+                </div>
+
+                <div class="sub-section">
+                    <h4>Regulars</h4>
+                    <p class="section-hint">Top chatters this month</p>
+                    <div id="topUsersList" class="recent-users-list"></div>
+                </div>
+            </div>
+
+            <div id="results" class="results-section" style="display: none;">
+                <div class="result-card">
+                    <h2>📊 Summary</h2>
+                    <div class="user-info">
+                        <span class="username-display" id="displayUsername"></span>
+                        <span class="message-count" id="messageCount"></span>
+                    </div>
+                    <p id="summary" class="summary-text"></p>
+                    
+                    <h3>✍️ Notable Logs</h3>
+                    <div id="notableLogs" class="notable-logs-container"></div>
+                </div>
+
+                <div class="result-card">
+                    <h2>💬 Topics Discussed</h2>
+                    <div id="topics" class="topics-container"></div>
+                </div>
+
+                <div class="result-card">
+                    <h2>❓ Suggested Questions</h2>
+                    <div id="questions" class="questions-container"></div>
+                </div>
+            </div>
+
+            <div id="error" class="error-message" style="display: none;"></div>
+        </main>
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
