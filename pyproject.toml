@@ -1,7 +1,7 @@
 [project]
-name = "chathelper"
+name = "vibecheck"
 version = "0.1.0"
-description = "Twitch stream chat helper tool"
+description = "VibeCheck - Real-time Twitch chatter discovery and AI insights"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115.0",

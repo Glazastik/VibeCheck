@@ -29,8 +29,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Twitch Chat Helper",
-    description="Analyze Twitch chat logs and generate conversation starters",
+    title="VibeCheck ✅",
+    description="Real-time Twitch chatter discovery and AI insights",
     version="0.1.0",
     lifespan=lifespan
 )
