@@ -17,6 +17,36 @@ const notableLogs = document.getElementById('notableLogs');
 const topicsContainer = document.getElementById('topics');
 const questionsContainer = document.getElementById('questions');
 
+function formatTimestamp(isoStr) {
+    if (!isoStr) return '??:??';
+    const date = new Date(isoStr);
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const day = date.getDate().toString().padStart(2, '0');
+    const hours = date.getHours().toString().padStart(2, '0');
+    const minutes = date.getMinutes().toString().padStart(2, '0');
+    return `${month}-${day} ${hours}:${minutes}`;
+}
+
+// History & Raw Logs
+const yearSelect = document.getElementById('year');
+const monthSelect = document.getElementById('month');
+const rawLogsList = document.getElementById('rawLogsList');
+const rawLogsContent = document.getElementById('rawLogsContent');
+const logSearch = document.getElementById('logSearch');
+
+let currentRawLogs = [];
+
+// Populate Year Selector
+if (yearSelect) {
+    const currentYear = new Date().getFullYear();
+    for (let i = currentYear; i >= currentYear - 3; i--) {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = i;
+        yearSelect.appendChild(opt);
+    }
+}
+
 // Fetch recent users when channel changes (with debounce)
 let debounceTimer;
 channelInput.addEventListener('input', () => {
@@ -79,6 +109,84 @@ function createUserTag(user) {
     return tag;
 }
 
+function toggleRawLogs() {
+    const isHidden = rawLogsContent.style.display === 'none';
+    rawLogsContent.style.display = isHidden ? 'block' : 'none';
+    const icon = document.querySelector('.toggle-icon');
+    if (icon) {
+        icon.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+    
+    // If we just opened it and have a channel, fetch logs if not already there
+    if (isHidden && channelInput.value && currentRawLogs.length === 0) {
+        fetchRawLogs();
+    }
+}
+
+async function fetchRawLogs() {
+    if (!channelInput.value) return;
+    
+    rawLogsList.innerHTML = '<p class="section-hint">Fetching all logs...</p>';
+    
+    const channel = channelInput.value;
+    const username = usernameInput.value;
+    const year = yearSelect.value;
+    const month = monthSelect.value;
+    
+    let url = `/api/logs/${channel}?limit=1000`;
+    if (username) url += `&username=${username}`;
+    if (year && month) url += `&year=${year}&month=${month}`;
+    
+    try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Could not fetch raw logs');
+        const data = await response.json();
+        currentRawLogs = data.messages || [];
+        renderRawLogs(currentRawLogs);
+    } catch (err) {
+        rawLogsList.innerHTML = `<p class="error-text">Failed to load logs: ${err.message}</p>`;
+    }
+}
+
+function renderRawLogs(logs) {
+    if (!rawLogsList) return;
+    if (logs.length === 0) {
+        rawLogsList.innerHTML = '<p class="section-hint">No logs found for this period.</p>';
+        return;
+    }
+    
+    rawLogsList.innerHTML = '';
+    [...logs].reverse().forEach(msg => {
+        const line = document.createElement('div');
+        line.className = 'raw-log-line';
+        const dateStr = formatTimestamp(msg.timestamp);
+        line.innerHTML = `
+            <span class="raw-log-time">[${dateStr}]</span>
+            <span class="raw-log-user">${msg.username}:</span>
+            <span class="raw-log-text">${msg.text}</span>
+        `;
+        rawLogsList.appendChild(line);
+    });
+}
+
+if (logSearch) {
+    logSearch.addEventListener('input', (e) => {
+        const term = e.target.value.toLowerCase();
+        const filtered = currentRawLogs.filter(msg => 
+            msg.text.toLowerCase().includes(term) || 
+            msg.username.toLowerCase().includes(term)
+        );
+        renderRawLogs(filtered);
+    });
+}
+
+function setLoading(isLoading) {
+    const username = usernameInput.value.trim();
+    analyzeBtn.disabled = isLoading;
+    btnText.textContent = isLoading ? (username ? 'Analyzing User...' : 'Finding Chatters...') : 'Analyze Chat History';
+    loader.style.display = isLoading ? 'inline-block' : 'none';
+}
+
 analyzeBtn.addEventListener('click', async () => {
     const channel = channelInput.value.trim();
     const username = usernameInput.value.trim();
@@ -87,43 +195,52 @@ analyzeBtn.addEventListener('click', async () => {
         showError('Please enter a channel name');
         return;
     }
-    
-    // Reset UI
+
+    setLoading(true);
     hideError();
     resultsSection.style.display = 'none';
-    
-    // Show loading state
-    analyzeBtn.disabled = true;
-    btnText.textContent = username ? 'Analyzing User...' : 'Analyzing Channel...';
-    loader.style.display = 'inline-block';
-    
+    currentRawLogs = []; // Reset raw logs on new analysis
+
+    // Discovery-only mode if no username
+    if (!username) {
+        try {
+            await fetchRecentUsers(channel);
+        } catch (err) {
+            showError('Failed to discover users: ' + err.message);
+        } finally {
+            setLoading(false);
+        }
+        return;
+    }
+
     try {
         const response = await fetch('/api/analyze', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                channel: channel,
-                username: username || null
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                channel, 
+                username: username || null,
+                year: (yearSelect.value && monthSelect.value) ? parseInt(yearSelect.value) : null,
+                month: (yearSelect.value && monthSelect.value) ? parseInt(monthSelect.value) : null
             })
         });
-        
+
         if (!response.ok) {
             const error = await response.json();
-            throw new Error(error.detail || 'Failed to analyze');
+            throw new Error(error.detail || 'Analysis failed');
         }
-        
+
         const data = await response.json();
         displayResults(data);
         
-    } catch (error) {
-        showError(error.message);
+        // Also fetch raw logs in the background if the box is open
+        if (rawLogsContent.style.display !== 'none') {
+            fetchRawLogs();
+        }
+    } catch (err) {
+        showError(err.message);
     } finally {
-        // Reset button state
-        analyzeBtn.disabled = false;
-        btnText.textContent = 'Analyze Chat History';
-        loader.style.display = 'none';
+        setLoading(false);
     }
 });
 
@@ -154,7 +271,6 @@ function displayResults(data) {
         } else {
             notableLogs.innerHTML = '<p class="section-hint">No specific notable moments found.</p>';
         }
-
         // Topics
         data.topics.forEach(topic => {
             const topicTag = document.createElement('div');
@@ -162,7 +278,7 @@ function displayResults(data) {
             topicTag.textContent = topic;
             topicsContainer.appendChild(topicTag);
         });
-        
+
         // Questions
         data.suggested_questions.forEach(question => {
             const questionItem = document.createElement('div');
@@ -178,6 +294,10 @@ function displayResults(data) {
             
             questionsContainer.appendChild(questionItem);
         });
+        
+        // Show logs for user analysis
+        document.getElementById('notableLogsSection').style.display = 'block';
+        document.getElementById('rawLogsCard').style.display = 'block';
     } else {
         // CHANNEL ANALYSIS DISPLAY
         displayUsername.textContent = `📺 ${data.channel} Overview`;
@@ -185,20 +305,9 @@ function displayResults(data) {
         messageCount.textContent = `Vibe: ${data.vibe}`;
         summary.textContent = "The LLM has analyzed the recent chat flow. Below are trending topics and suggested users to engage with to boost interaction.";
         
-        // Notable Logs
-        if (data.notable_logs && data.notable_logs.length > 0) {
-            data.notable_logs.forEach(log => {
-                const entry = document.createElement('div');
-                entry.className = 'log-entry';
-                entry.innerHTML = `
-                    <span class="log-user">@${log.username}</span>
-                    <span class="log-text">${log.text}</span>
-                `;
-                notableLogs.appendChild(entry);
-            });
-        } else {
-            notableLogs.innerHTML = '<p class="section-hint">No specific notable moments found.</p>';
-        }
+        // Logs are hidden for channel analysis
+        document.getElementById('notableLogsSection').style.display = 'none';
+        document.getElementById('rawLogsCard').style.display = 'none';
 
         // Trending Topics
         data.trending_topics.forEach(topic => {

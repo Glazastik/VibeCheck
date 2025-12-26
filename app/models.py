@@ -23,6 +23,8 @@ class UserSummaryRequest(BaseModel):
     """Request to get user or channel summary"""
     channel: str
     username: str | None = None
+    year: int | None = None
+    month: int | None = None
 
 
 class UserSummary(BaseModel):

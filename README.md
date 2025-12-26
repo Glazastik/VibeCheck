@@ -1,37 +1,34 @@
-# Twitch Chat Helper
+# 🎮 Twitch Chat Helper
 
-A tool to help streamers engage with their chat by summarizing user chat history and suggesting relevant questions.
+AI-powered tool for streamers to analyze chat vibes, find new faces, and get specialized conversation starters.
 
-## Features
+## 🚀 Quick Start
 
-- Fetch Twitch chat logs from logxx.dev
-- Summarize user chat history using local LLM (Ollama)
-- Generate relevant conversation starters for streamers
+### Option 1: Using mise (Development)
+Best for fast iteration with hot-reload.
+1. `mise run setup` - Install tools and pull LLM
+2. `mise run dev` - Start FastAPI server
+3. Open `http://localhost:8000`
 
-## Prerequisites
+### Option 2: Using Docker (Background Mode)
+Best for stable, long-term use.
+1. Set Windows Env Var `OLLAMA_HOST=0.0.0.0` and restart Ollama.
+2. `docker-compose up -d`
+3. Open `http://127.0.0.1:8080`
 
-- Python 3.12+
-- [mise](https://mise.jdx.dev/)
-- [uv](https://github.com/astral-sh/uv)
-- [Ollama](https://ollama.ai/) with a model installed (recommended: `qwen3:8b`)
+## ⚙️ Configuration
+Copy `.env.example` to `.env` and adjust:
+- `OLLAMA_MODEL`: Default is `qwen3:8b`
+- `OLLAMA_BASE_URL`: Use `http://localhost:11434` for mise, Docker uses an override.
 
-## Setup
+## 📂 Project Structure
+- `app/`: FastAPI backend
+  - `main.py`: API routes & logic
+  - `llm_service.py`: Ollama integration & prompt engineering
+  - `logxx_client.py`: Twitch log fetching
+- `static/`: Premium dark-mode frontend (Vanilla JS/CSS)
+- `Dockerfile` & `docker-compose.yml`: Containerization setup
 
-1. Install tools and dependencies:
-```bash
-mise setup
-```
-
-2. Run the application:
-```bash
-mise run dev
-```
-
-4. Open your browser to `http://localhost:8000`
-
-## Usage
-
-1. Enter a Twitch username in the input field
-2. The app will fetch their recent chat logs
-3. View the AI-generated summary of what they've talked about
-4. Get suggested questions to ask them on stream
+## 🛠️ Prerequisites
+- [Ollama](https://ollama.ai/) (Running on host)
+- [mise](https://mise.jdx.dev/) or Docker Desktop

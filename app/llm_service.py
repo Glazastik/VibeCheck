@@ -30,7 +30,7 @@ class LLMService:
         
         # Prepare chat history for the LLM
         chat_text = "\n".join([
-            f"[{msg.timestamp.strftime('%Y-%m-%d %H:%M')}] {msg.text}"
+            f"[{msg.timestamp.strftime('%m-%d %H:%M')}] {msg.username}: {msg.text}"
             for msg in messages
         ])
         
@@ -46,6 +46,7 @@ Analyze the history and provide:
 2. A list of 3-5 high-quality, specialized topics. Avoid generic terms like "Chatting" or "Games". Be specific.
 3. 3-5 specialized questions. IMPORTANT: Avoid generic questions like "How are you?". Use the context above to ask about specific opinions, jokes, or claims they made.
 4. Select 3 "NOTABLE LOGS" from the provided list that are funny, insightful, or represent their personality.
+   IMPORTANT: Use the exact timestamp from the list (format: MM-DD HH:MM).
 
 Format your response EXACTLY as follows:
 SUMMARY: [your summary here]
@@ -55,9 +56,9 @@ QUESTIONS:
 - [question 2]
 - [question 3]
 LOGS:
-- [timestamp1] | [message text 1]
-- [timestamp2] | [message text 2]
-- [timestamp3] | [message text 3]
+- [MM-DD HH:MM] | [message text 1]
+- [MM-DD HH:MM] | [message text 2]
+- [MM-DD HH:MM] | [message text 3]
 """
         
         response = await self.client.generate(
@@ -117,19 +118,20 @@ Please provide:
 1. A summary of the general "vibe" or mood of the chat (1-2 sentences).
 2. A list of 3-5 specialized trending topics. Be very specific to the current conversation.
 3. Suggest 3 specific users the streamer should engage with right now. Give deeply specialized reasons based on their recent messages mentioned above.
-4. Select 3 "NOTABLE LOGS" that capture the current highlight of the chat.
+4. Select 3 "NOTABLE LOGS" from the provided list that represent the channel vibe.
+   IMPORTANT: Use the exact timestamp from the list (format: MM-DD HH:MM) and include the username.
 
 Format your response EXACTLY as follows:
-VIBE: [general vibe]
-TOPICS: [topic1], [topic2]
-SUGGESTIONS:
-- [username1]: [specific reason why]
-- [username2]: [specific reason why]
-- [username3]: [specific reason why]
+VIBE: [1-sentence description]
+TOPICS: [topic1], [topic2], [topic3]
+USERS:
+- [username1] | [reason for suggestion]
+- [username2] | [reason for suggestion]
+- [username3] | [reason for suggestion]
 LOGS:
-- [username1] | [message text 1]
-- [username2] | [message text 2]
-- [username3] | [message text 3]
+- [MM-DD HH:MM] | @[username] | [message text 1]
+- [MM-DD HH:MM] | @[username] | [message text 2]
+- [MM-DD HH:MM] | @[username] | [message text 3]
 """
 
         response = await self.client.generate(model=self.model, prompt=prompt)
@@ -160,26 +162,32 @@ LOGS:
                 topics_str = line[7:].strip()
                 topics = [t.strip() for t in topics_str.split(",") if t.strip()]
                 current_section = "topics"
-            elif line.upper().startswith("SUGGESTIONS:"):
-                current_section = "suggestions"
+            elif line.upper().startswith("USERS:"):
+                current_section = "users"
             elif line.upper().startswith("LOGS:"):
                 current_section = "logs"
-            elif line.startswith("-") and current_section == "suggestions":
-                parts = line.lstrip("- ").split(":", 1)
+            elif line.startswith("-") and current_section == "users":
+                parts = line.lstrip("- ").split("|", 1)
                 if len(parts) == 2:
                     suggestions.append({
                         "username": parts[0].strip().replace("@", ""),
                         "reason": parts[1].strip()
                     })
             elif line.startswith("-") and current_section == "logs":
-                parts = line.lstrip("- ").split("|", 1)
-                if len(parts) == 2:
+                parts = line.lstrip("- ").split("|", 2)
+                if len(parts) == 3:
                     logs.append({
-                        "username": parts[0].strip(),
+                        "timestamp": parts[0].strip(),
+                        "username": parts[1].strip().replace("@", ""),
+                        "text": parts[2].strip()
+                    })
+                elif len(parts) == 2:
+                    logs.append({
+                        "username": parts[0].strip().replace("@", ""),
                         "text": parts[1].strip(),
                         "timestamp": "Recent"
                     })
-            elif current_section == "vibe" and not any(line.upper().startswith(s) for s in ["TOPICS:", "SUGGESTIONS:", "LOGS:"]):
+            elif current_section == "vibe" and not any(line.upper().startswith(s) for s in ["TOPICS:", "USERS:", "LOGS:"]):
                 vibe += " " + line
 
         return ChannelSummary(

@@ -35,6 +35,33 @@
                     >
                 </div>
                 
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="year">Year</label>
+                        <select id="year">
+                            <!-- JS will populate -->
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="month">Month</label>
+                        <select id="month">
+                            <option value="">Latest</option>
+                            <option value="1">January</option>
+                            <option value="2">February</option>
+                            <option value="3">March</option>
+                            <option value="4">April</option>
+                            <option value="5">May</option>
+                            <option value="6">June</option>
+                            <option value="7">July</option>
+                            <option value="8">August</option>
+                            <option value="9">September</option>
+                            <option value="10">October</option>
+                            <option value="11">November</option>
+                            <option value="12">December</option>
+                        </select>
+                    </div>
+                </div>
+
                 <button id="analyzeBtn" class="analyze-btn">
                     <span class="btn-text">Analyze Chat History</span>
                     <span class="loader" style="display: none;"></span>
@@ -66,8 +93,10 @@
                     </div>
                     <p id="summary" class="summary-text"></p>
                     
-                    <h3>✍️ Notable Logs</h3>
-                    <div id="notableLogs" class="notable-logs-container"></div>
+                    <div id="notableLogsSection">
+                        <h3 id="notableLogsTitle">✍️ Notable Logs</h3>
+                        <div id="notableLogs" class="notable-logs-container"></div>
+                    </div>
                 </div>
 
                 <div class="result-card">
@@ -78,6 +107,19 @@
                 <div class="result-card">
                     <h2>❓ Suggested Questions</h2>
                     <div id="questions" class="questions-container"></div>
+                </div>
+
+                <div class="result-card collapsible-card" id="rawLogsCard">
+                    <div class="card-header" onclick="toggleRawLogs()">
+                        <h2>📝 Raw Chat Logs</h2>
+                        <span class="toggle-icon">▼</span>
+                    </div>
+                    <div id="rawLogsContent" class="card-content" style="display: none;">
+                        <input type="text" id="logSearch" placeholder="Filter logs..." class="log-filter-input">
+                        <div id="rawLogsList" class="raw-logs-list">
+                            <p class="section-hint">Logs will appear here after analysis...</p>
+                        </div>
+                    </div>
                 </div>
             </div>
 

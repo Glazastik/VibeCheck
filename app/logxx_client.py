@@ -87,35 +87,47 @@ class LogxxClient:
         self,
         channel: str,
         username: str,
-        limit: int = 500,
-        from_date: datetime | None = None,
-        to_date: datetime | None = None
+        year: int | None = None,
+        month: int | None = None,
+        limit: int = 500
     ) -> LogsResponse:
         """
-        Fetch user logs from a channel.
-        
-        Args:
-            channel: The Twitch channel name
-            username: The username to fetch logs for
-            limit: Maximum number of messages to fetch
-            from_date: Start date for logs (optional)
-            to_date: End date for logs (optional)
-        
-        Returns:
-            LogsResponse containing the messages
+        Fetch user logs from a channel, optionally for a specific year and month.
         """
-        # Using the endpoint: /channel/{channel}/user/{user}
+        # Base URL for user logs
         url = f"{self.base_url}/channel/{channel}/user/{username}"
         
+        # If year and month are provided, add them to the URL path
+        if year and month:
+            url += f"/{year}/{month}"
+            
         params = {
             "json": "true",
             "limit": limit,
         }
         
-        if from_date:
-            params["from"] = from_date.isoformat()
-        if to_date:
-            params["to"] = to_date.isoformat()
+        response = await self.client.get(url, params=params)
+        response.raise_for_status()
+        
+        data = response.json()
+        return LogsResponse(**data)
+
+    async def get_month_logs(
+        self,
+        channel: str,
+        year: int,
+        month: int,
+        limit: int = 1000
+    ) -> LogsResponse:
+        """
+        Fetch all channel logs for a specific year and month.
+        """
+        url = f"{self.base_url}/channel/{channel}/{year}/{month}"
+        
+        params = {
+            "json": "true",
+            "limit": limit
+        }
         
         response = await self.client.get(url, params=params)
         response.raise_for_status()
